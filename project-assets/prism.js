@@ -1690,25 +1690,25 @@ var PrismAppearancePicker = (function () {
         const mini = document.querySelector('#ap-card-preview .ap-mini-card');
         if (!mini) return;
         mini.classList.remove('ap-anim-demo', 'oneui');
-        void mini.offsetWidth; // restart the animation
+        void mini.offsetWidth;
         mini.classList.add('ap-anim-demo');
         if (key === 'oneui') mini.classList.add('oneui');
     }
 
     function chooseTheme(key) {
         pendingTheme = key;
-        previewThemeVars(key); // recolors the dialog + mini card ONLY
+        previewThemeVars(key);
         syncSelection();
     }
 
     function chooseLayout(key) {
         pendingLayout = key;
-        syncSelection(); // mini card flips to bar/tile inside the dialog only
+        syncSelection();
     }
 
     function chooseAnim(key) {
         pendingAnim = key;
-        demoAnim(key); // replays the mini card's open animation as a preview
+        demoAnim(key);
         syncSelection();
     }
 
@@ -2142,9 +2142,12 @@ window.addEventListener('load', function () {
     }
 
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register(
-            `/sw.js?standalone=${isStandalone}&includeGames=false`
-        );
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+            const worker = reg && (reg.active || reg.waiting || reg.installing);
+            const alreadyStandalone = worker && worker.scriptURL.includes('standalone=true');
+            if (isStandalone && alreadyStandalone) return;
+            return navigator.serviceWorker.register(`/sw.js?standalone=${isStandalone}&includeGames=false`);
+        }).catch(function () { });
     }
 
     var logoAt = Math.max(0, 1500 - performance.now());

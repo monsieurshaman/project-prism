@@ -1,4 +1,4 @@
-const CACHE_NAME = 'QP2P8-v5.3.8-Quail_1';
+const CACHE_NAME = 'QP2P9-v5.4-Quail';
 
 const CORE_URLS = [
     '/',
@@ -89,21 +89,25 @@ const GAME_URLS = [
 ];
 
 self.addEventListener('install', e => {
-    self.skipWaiting();
-
     const params = new URLSearchParams(self.location.search);
     const isStandalone = params.get('standalone') === 'true';
-    const forceInstall = params.get('forceInstall') === 'true';
+    const updateStamp = Number(params.get('update')) || 0;
+    const forceInstall = params.get('forceInstall') === 'true' && Date.now() - updateStamp < 120000;
     const includeGames = params.get('includeGames') === 'true';
 
     if (!isStandalone && !forceInstall) {
-        e.waitUntil(Promise.resolve());
+        self.skipWaiting();
         return;
     }
 
     const urlsToCache = includeGames ? [...CORE_URLS, ...GAME_URLS] : CORE_URLS;
 
     e.waitUntil((async () => {
+        const existingCaches = await caches.keys();
+        const isSilentUpdate = !forceInstall && existingCaches.some(k => k !== CACHE_NAME);
+        if (isSilentUpdate) return;
+        self.skipWaiting();
+
         const cache = await caches.open(CACHE_NAME);
         const totalAssets = urlsToCache.length;
         const CHECK_TIMEOUT_MS = 8000;
@@ -128,7 +132,7 @@ self.addEventListener('install', e => {
 
         async function checkAsset(absoluteUrl) {
             try {
-                const cached = await caches.match(absoluteUrl);
+                const cached = await cache.match(absoluteUrl);
                 if (cached) return { ok: true, cached: true };
             } catch (_) { }
 
@@ -290,12 +294,15 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-    e.waitUntil(
-        caches.keys().then(keys =>
-            Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-        )
-    );
-    self.clients.claim();
+    e.waitUntil((async () => {
+        const keys = await caches.keys();
+        const current = await caches.open(CACHE_NAME);
+        const populated = (await current.keys()).length > 0;
+        if (populated) {
+            await Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)));
+        }
+        await self.clients.claim();
+    })());
 });
 
 function getDB() {
@@ -354,47 +361,135 @@ function deleteIDBData(key) {
     });
 }
 
-self.addEventListener('fetch', e => {
-    const url = e.request.url;
+const NETWORK_ONLY = /\/(sw\.js|changelog\.json|manifest\.json)(\?|#|$)/;
+const MIRROR_ORIGIN = 'https://cdn.jsdelivr.net/gh/monsieurshaman/project-prism@main';
 
-    if (e.request.method !== 'GET' || url.startsWith('chrome-extension://')) return;
+function buildResponse(blob, type, rangeHeader) {
+    const contentType = type || 'application/octet-stream';
+    const size = blob.size;
+    const match = rangeHeader && /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+    if (!match || (match[1] === '' && match[2] === '')) {
+        return new Response(blob, { status: 200, headers: { 'Content-Type': contentType, 'Accept-Ranges': 'bytes' } });
+    }
+    let start;
+    let end;
+    if (match[1] === '') {
+        start = Math.max(0, size - Number(match[2]));
+        end = size - 1;
+    } else {
+        start = Number(match[1]);
+        end = match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1);
+    }
+    if (start >= size || end < start) {
+        return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+    }
+    return new Response(blob.slice(start, end + 1), {
+        status: 206,
+        headers: {
+            'Content-Type': contentType,
+            'Content-Range': `bytes ${start}-${end}/${size}`,
+            'Content-Length': String(end - start + 1),
+            'Accept-Ranges': 'bytes'
+        }
+    });
+}
 
-    const params = new URLSearchParams(self.location.search);
-    const isStandalone = params.get('standalone') === 'true';
+async function matchCache(request, isNav) {
+    const opts = { ignoreVary: true };
+    let hit = await caches.match(request, opts);
+    if (hit) return hit;
 
-    if (isStandalone && url.includes('giphy.com')) {
-        e.respondWith(fetch(e.request));
-        return;
+    const url = new URL(request.url);
+
+    if (isNav) {
+        hit = await caches.match(request, { ignoreVary: true, ignoreSearch: true });
+        if (hit) return hit;
+        const base = url.origin + url.pathname;
+        const candidates = base.endsWith('/') ? [base + 'index', base + 'index.html'] : [base + '.html', base + '/index'];
+        for (const candidate of candidates) {
+            hit = await caches.match(candidate, opts);
+            if (hit) return hit;
+        }
     }
 
-    e.respondWith((async () => {
-        const cacheMatch = await caches.match(e.request);
-        if (cacheMatch) return cacheMatch;
+    if (url.origin === self.location.origin) {
+        hit = await caches.match(MIRROR_ORIGIN + url.pathname, opts);
+    }
+    return hit || null;
+}
 
+async function matchIDB(request) {
+    const url = new URL(request.url);
+    const keys = [request.url];
+    if (url.origin === self.location.origin) keys.push(MIRROR_ORIGIN + url.pathname);
+    for (const key of keys) {
         try {
-            const idbData = await getIDBData(url);
-            if (idbData) {
-                if (idbData.blob) {
-                    return new Response(idbData.blob, {
-                        headers: { 'Content-Type': idbData.type || 'application/octet-stream' }
-                    });
-                }
-                return new Response(JSON.stringify(idbData), {
-                    headers: { 'Content-Type': 'application/json' }
-                });
-            }
+            const data = await getIDBData(key);
+            if (data) return { key, data };
         } catch (_) { }
+    }
+    return null;
+}
 
-        try {
-            return await fetch(e.request);
-        } catch (err) {
-            if (url.includes('/api/settings') || url.includes('/userdata/')) {
-                return new Response(JSON.stringify({ error: 'Offline' }), {
-                    status: 503,
-                    headers: { 'Content-Type': 'application/json' }
-                });
-            }
-            return new Response('', { status: 503 });
+async function healCache(key, data) {
+    try {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(key, new Response(data.blob.slice(0), {
+            status: 200,
+            headers: { 'Content-Type': data.type || 'application/octet-stream' }
+        }));
+    } catch (_) { }
+}
+
+async function handleFetch(e) {
+    const req = e.request;
+    const range = req.headers.get('range');
+    const isNav = req.mode === 'navigate';
+
+    try {
+        const hit = await matchCache(req, isNav);
+        if (hit) {
+            if (!range) return hit;
+            return buildResponse(await hit.blob(), hit.headers.get('content-type'), range);
         }
-    })());
+    } catch (_) { }
+
+    try {
+        const found = await matchIDB(req);
+        if (found) {
+            const { key, data } = found;
+            if (!data.blob) {
+                return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
+            }
+            try { e.waitUntil(healCache(key, data)); } catch (_) { }
+            return buildResponse(data.blob, data.type, range);
+        }
+    } catch (_) { }
+
+    try {
+        return await fetch(req);
+    } catch (err) {
+        if (isNav) {
+            const shell = (await caches.match('/index.html', { ignoreVary: true })) || (await caches.match('/', { ignoreVary: true }));
+            if (shell) return shell;
+        }
+        if (req.url.includes('/api/settings') || req.url.includes('/userdata/')) {
+            return new Response(JSON.stringify({ error: 'Offline' }), {
+                status: 503,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }
+        return new Response('', { status: 503, statusText: 'Offline' });
+    }
+}
+
+self.addEventListener('fetch', e => {
+    const req = e.request;
+    if (req.method !== 'GET' || !req.url.startsWith('http')) return;
+
+    const isStandalone = new URLSearchParams(self.location.search).get('standalone') === 'true';
+    if (isStandalone && req.url.includes('giphy.com')) return;
+    if (NETWORK_ONLY.test(req.url)) return;
+
+    e.respondWith(handleFetch(e));
 });
