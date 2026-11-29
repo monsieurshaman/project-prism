@@ -3061,7 +3061,6 @@ body[data-open-anim="oneui"] #page {
     transform-origin: center center;
 }
 
-/* Download status card */
 #download-page .dl-progress-ring-wrap {
     margin-bottom: 18px;
     flex-shrink: 0;
@@ -3073,18 +3072,20 @@ body[data-open-anim="oneui"] #page {
     margin-bottom: 0;
     text-align: center;
 
-    background: linear-gradient(145deg,
-            rgba(var(--primary-rgb), 0.10),
-            rgba(var(--secondary-rgb), 0.07));
-    border: 1px solid var(--border-accent);
+    background:
+        linear-gradient(145deg,
+            rgba(var(--primary-rgb), 0.22),
+            rgba(var(--secondary-rgb), 0.14)),
+        rgba(20, 20, 36, 0.85);
+    border: 1px solid rgba(var(--primary-rgb), 0.45);
     border-radius: 20px;
 
     backdrop-filter: var(--blur-md);
     -webkit-backdrop-filter: var(--blur-md);
 
     box-shadow:
-        0 8px 30px rgba(0, 0, 0, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        0 8px 30px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .dl-status-indicator {
