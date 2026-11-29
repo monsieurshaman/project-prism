@@ -22,6 +22,8 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" media="print" onload="this.media='all'">
 </head>
 
+<script src="project-assets/prism-links.js"></script>
+
 <body>
     <div class="bg-gif"></div>
     <video id="bg-video" autoplay loop muted playsinline style="display: none; position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; opacity: 0.5; pointer-events: none; filter: brightness(0.75) saturate(0.6);"></video>
@@ -257,7 +259,7 @@
             <p style="font-size: 13px; color: var(--text-sub); margin-bottom: 8px;">the flagship stuff we keep polished just for you.</p>
     
             <div class="library-grid">
-                <a href="./SandBox3D" class="list-item" onclick="createRipple(event)">
+                <a href="./SandBox3D/" class="list-item" onclick="createRipple(event)">
                     <i class="material-icons-round item-icon">view_in_ar</i>
                     <div class="item-content">
                         <div class="item-title">sand box 3d</div>
@@ -265,7 +267,7 @@
                     </div>
                     <i class="material-icons-round item-arrow">chevron_right</i>
                 </a>
-                <a href="./RiftRunners2D" class="list-item list-item-disabled"
+                <a href="./RiftRunners2D/" class="list-item list-item-disabled"
                     onclick="createRipple(event)">
                     <i class="material-icons-round item-icon">track_changes</i>
                     <div class="item-content">
@@ -780,7 +782,6 @@
     </div>
 
     <script src="project-assets/prism.js"></script>
-    <script src="project-assets/prism-links.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
             const SW_VERSION_KEY = 'PRISM_SW_VERSION';

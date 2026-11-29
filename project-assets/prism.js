@@ -1189,9 +1189,9 @@ async function clearAndRecache(mode = 'full') {
             'https://cdn.jsdelivr.net/gh/monsieurshaman/project-prism@main/SandBox3D/asset/midnight/mid3.mp3',
             'https://cdn.jsdelivr.net/gh/monsieurshaman/project-prism@main/SandBox3D/asset/midnight/mid4.mp3',
             'https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js',
-            'https://cdn.jsdelivr.net/npm/babylonjs@9.11.0/babylon.js',
+            'https://cdn.jsdelivr.net/npm/babylonjs@9.37.2/babylon.js',
             'https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js',
-            'https://cdn.jsdelivr.net/npm/babylonjs-loaders@9.11.0/babylonjs.loaders.min.js',
+            'https://cdn.jsdelivr.net/npm/babylonjs-loaders@9.37.2/babylonjs.loaders.min.js',
             'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
             'https://assets.babylonjs.com/textures/flare.png',
         ];
