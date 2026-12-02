@@ -772,6 +772,8 @@ const workshop = {
                     step.isPickable = true;
                     this.MirrorSystem.addToRenderList(step);
                 }
+
+                this.createSpiralStairs(scene);
             },
 
             createSpiralStairs: function (scene) {
