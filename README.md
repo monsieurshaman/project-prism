@@ -27,14 +27,14 @@ These are the two main flagship projects currently associated with Prism.
 An interactive 3D physics playground built around **Babylon.js** and **Cannon.js**. Experiment with objects and physics in a browser-based 3D sandbox.
 
 - Initial release: January 20, 2026
-- [Open Prism to find SB3D](https://proprism.pages.dev/)
+- [Visit SB3D](https://proprism.pages.dev/SandBox3D)
 
 ### Rift Runners 2D (RR2D)
 
 A **top-down progressive survival arcade game** built with **Phaser.js**. Its current Prism listing identifies it as PC-only.
 
 - Initial release: May 30, 2026
-- [Open Prism to find RR2D](https://proprism.pages.dev/)
+- [Visit RR2D](https://proprism.pages.dev/RiftRunners2D)
 
 Flagship status is a distinction, not a requirement for inclusion. Smaller sub-apps and utilities are also part of the Prism ecosystem.
 
@@ -87,8 +87,8 @@ project-prism/
 ├── support.txt         # Device support and compatibility notes
 ├── SandBox3D/          # Sand Box 3D
 ├── RiftRunners2D/      # Rift Runners 2D
-├── Tools/              # Tools section / launcher
-├── Other/              # Apps and oddities section / launcher
+├── Tools/              # Tools section
+├── Other/              # Apps and oddities section
 ├── project-assets/     # Shared project assets
 └── LICENSE             # Apache License 2.0
 ```
